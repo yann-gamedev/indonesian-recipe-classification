@@ -1,0 +1,13 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local tools and OS files
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db

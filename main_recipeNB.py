@@ -3,17 +3,17 @@ Indonesian Food Recipe Recommender System
 Machine Learning Engine (LinearSVC + TF-IDF)
 """
 
-import sys
-import re
 import logging
-from typing import List, Tuple, Set
-import pandas as pd
+import re
+import sys
+from typing import Set
 
-from sklearn.model_selection import train_test_split, GridSearchCV, StratifiedKFold
+import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import accuracy_score, classification_report, f1_score
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
-from sklearn.metrics import accuracy_score, f1_score, classification_report
 
 # Configure basic logging for better CLI output
 logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
@@ -30,6 +30,7 @@ class IndonesianRecipeRecommender:
     Machine Learning pipeline for classifying and recommending
     Indonesian recipes based on input ingredients.
     """
+
     def __init__(self):
         self.df: pd.DataFrame = pd.DataFrame()
         self.pipeline: GridSearchCV = None
@@ -56,7 +57,7 @@ class IndonesianRecipeRecommender:
         logging.info("Mempersiapkan data training dan testing (Stratified Split)...")
         X = self.df['Ingredients']
         y = self.df['Category']
-        
+
         X_train, X_test, y_train, y_test = train_test_split(
             X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE, stratify=y
         )
@@ -74,10 +75,10 @@ class IndonesianRecipeRecommender:
 
         logging.info("Memulai proses hyperparameter tuning (GridSearchCV)...")
         self.pipeline = GridSearchCV(
-            pipe, 
-            grid, 
+            pipe,
+            grid,
             cv=StratifiedKFold(5, shuffle=True, random_state=RANDOM_STATE),
-            scoring='f1_macro', 
+            scoring='f1_macro',
             n_jobs=-1
         )
         self.pipeline.fit(X_train, y_train)
@@ -88,10 +89,10 @@ class IndonesianRecipeRecommender:
         """Private method to evaluate and print model metrics."""
         logging.info("Mengevaluasi model pada data testing...")
         y_pred = self.pipeline.predict(X_test)
-        
-        print("\n" + "="*50)
+
+        print("\n" + "=" * 50)
         print("📊 HASIL EVALUASI MACHINE LEARNING")
-        print("="*50)
+        print("=" * 50)
         print(f"Best Parameters : {self.pipeline.best_params_}")
         print(f"Cross-Val F1    : {self.pipeline.best_score_*100:.2f}%")
         print(f"Test Accuracy   : {accuracy_score(y_test, y_pred)*100:.2f}%")
@@ -107,7 +108,7 @@ class IndonesianRecipeRecommender:
     def recommend(self, input_ingredients: str, top_n: int = 3) -> None:
         """
         Recommends specific recipes based on input ingredients.
-        Uses the trained ML model to predict the category first, 
+        Uses the trained ML model to predict the category first,
         then filters and ranks recipes by ingredient similarity.
         """
         if self.pipeline is None:
@@ -116,17 +117,17 @@ class IndonesianRecipeRecommender:
 
         # 1. Predict Category
         predicted_category = self.pipeline.predict([input_ingredients])[0]
-        
+
         # 2. Filter dataset by predicted category
         df_category = self.df[self.df['Category'] == predicted_category].copy()
-        
+
         # 3. Calculate similarity score
         user_keywords = self._extract_keywords(input_ingredients)
-        
+
         df_category['Match_Score'] = df_category['Ingredients'].apply(
             lambda res_ing: len(user_keywords.intersection(self._extract_keywords(res_ing)))
         )
-        
+
         # 4. Sort and get Top N recommendations
         best_recommendations = df_category.sort_values(by='Match_Score', ascending=False).head(top_n)
 
@@ -138,7 +139,7 @@ class IndonesianRecipeRecommender:
         print(f"Kategori Ditebak : {predicted_category.upper()} (Oleh Model ML)")
         print("-" * 60)
         print("Rekomendasi Judul Resep:")
-        
+
         for _, row in best_recommendations.iterrows():
             print(f"{row['Title']} (Kecocokan: {row['Match_Score']}/{len(user_keywords)})")
         print("=".center(60, "="))
@@ -150,11 +151,11 @@ class IndonesianRecipeRecommender:
 if __name__ == "__main__":
     # Initialize engine
     calcumeal = IndonesianRecipeRecommender()
-    
+
     # Load data and train
     calcumeal.load_and_preprocess_data(CSV_FILE_PATH)
     calcumeal.train_model()
-    
+
     # Test the recommendation system
     bahan_user = "ayam, bawang merah, bawang putih, kecap manis, jahe, cabai rawit"
     calcumeal.recommend(bahan_user)
